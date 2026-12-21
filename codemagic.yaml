@@ -1,0 +1,74 @@
+workflows:
+  build-apk:
+    name: Build NOIR PLAYER APK
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      java: 17
+    scripts:
+      - name: Unzip and Build APK
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR"
+
+          if [ -z "$ANDROID_HOME" ] && [ -d "$HOME/Library/Android/sdk" ]; then
+            export ANDROID_HOME="$HOME/Library/Android/sdk"
+            export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          fi
+
+          ZIP_FILE=$(find . -maxdepth 3 -name "noir-player-v1.0.1.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            ZIP_FILE=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
+          fi
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: ZIP archive not found in repository root"
+            exit 1
+          fi
+          echo "Found ZIP: $ZIP_FILE"
+
+          rm -rf build_src
+          mkdir -p build_src
+          unzip -o "$ZIP_FILE" -d build_src
+
+          if [ -d "build_src/android" ]; then
+            PROJECT_DIR="build_src"
+          else
+            SUB=$(find build_src -maxdepth 3 -name "package.json" -printf '%h\n' | head -n 1)
+            if [ -z "$SUB" ]; then
+              echo "ERROR: package.json not found inside ZIP"
+              exit 1
+            fi
+            PROJECT_DIR="$SUB"
+          fi
+
+          echo "Project dir: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+          npm run build
+
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+          cd android
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+
+    artifacts:
+      - build_src/android/app/build/outputs/apk/debug/*.apk
+      - build_src/**/android/app/build/outputs/apk/debug/*.apk
+      - build_src/**/android/app/build/outputs/apk/release/*.apk
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
