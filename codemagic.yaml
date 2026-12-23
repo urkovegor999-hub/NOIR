@@ -3,21 +3,21 @@ workflows:
     name: Lucent Store APK
     instance_type: mac_mini_m2
     max_build_duration: 30
-    working_directory: NOIR
     environment:
       java: 17
     scripts:
-      - name: Путь к Android SDK
-        script: |
-          mkdir -p android
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
-      - name: Получить зависимости Flutter
-        script: |
-          flutter pub get
       - name: Сборка APK
         script: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          set -e
+          for z in *.zip; do if [ -f "$z" ]; then unzip -oq "$z"; fi; done
+          G=$(find . -name gradlew -type f | head -n 1)
+          if [ -z "$G" ]; then
+            echo "Не найден проект Android. Файлы в репозитории:"
+            find . -not -path './.git*' | head -n 60
+            exit 1
+          fi
+          cd "$(dirname "$G")"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          bash gradlew assembleDebug --stacktrace
     artifacts:
-      - android/app/build/outputs/apk/debug/*.apk
+      - "**/build/outputs/apk/debug/*.apk"
