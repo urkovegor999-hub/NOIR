@@ -3,24 +3,21 @@ workflows:
     name: Lucent Store APK
     instance_type: mac_mini_m2
     max_build_duration: 30
+    working_directory: NOIR
     environment:
       java: 17
     scripts:
-      - name: Найти pubspec.yaml
-        script: |
-          find "$CM_BUILD_DIR" -name "pubspec.yaml" -maxdepth 3
       - name: Путь к Android SDK
         script: |
-          mkdir -p "$CM_BUILD_DIR/NOIR/android"
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/NOIR/android/local.properties"
+          mkdir -p android
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
       - name: Получить зависимости Flutter
         script: |
-          cd "$CM_BUILD_DIR/NOIR"
           flutter pub get
       - name: Сборка APK
         script: |
-          cd "$CM_BUILD_DIR/NOIR/android"
+          cd android
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
     artifacts:
-      - NOIR/android/app/build/outputs/apk/debug/*.apk
+      - android/app/build/outputs/apk/debug/*.apk
