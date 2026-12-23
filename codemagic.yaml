@@ -7,7 +7,9 @@ workflows:
       java: 17
     scripts:
       - name: Путь к Android SDK
-        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+        script: |
+          mkdir -p "$CM_BUILD_DIR/android"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
       - name: Сборка APK
         script: |
           cd android
