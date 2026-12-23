@@ -6,18 +6,21 @@ workflows:
     environment:
       java: 17
     scripts:
+      - name: Найти pubspec.yaml
+        script: |
+          find "$CM_BUILD_DIR" -name "pubspec.yaml" -maxdepth 3
       - name: Путь к Android SDK
         script: |
-          mkdir -p "$CM_BUILD_DIR/android"
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+          mkdir -p "$CM_BUILD_DIR/NOIR/android"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/NOIR/android/local.properties"
       - name: Получить зависимости Flutter
         script: |
-          cd "$CM_BUILD_DIR"
+          cd "$CM_BUILD_DIR/NOIR"
           flutter pub get
       - name: Сборка APK
         script: |
-          cd "$CM_BUILD_DIR/android"
+          cd "$CM_BUILD_DIR/NOIR/android"
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
     artifacts:
-      - android/app/build/outputs/apk/debug/*.apk
+      - NOIR/android/app/build/outputs/apk/debug/*.apk
