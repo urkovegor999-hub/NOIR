@@ -1,65 +1,16 @@
 workflows:
-  build-apk:
-    name: Build NOIR PLAYER APK
+  lucent-android:
+    name: Lucent Store APK
     instance_type: mac_mini_m2
-    max_build_duration: 60
+    max_build_duration: 30
     environment:
       java: 17
     scripts:
-      - name: Unzip and Build APK
+      - name: Путь к Android SDK
+        script: echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+      - name: Сборка APK
         script: |
-          set -e
-          cd "$CM_BUILD_DIR"
-
-          if [ -z "$ANDROID_HOME" ] && [ -d "$HOME/Library/Android/sdk" ]; then
-            export ANDROID_HOME="$HOME/Library/Android/sdk"
-            export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          fi
-
-          ZIP_FILE=$(find . -maxdepth 3 -name "noir-player-v1.0.1.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: noir-player-v1.0.1.zip not found"
-            exit 1
-          fi
-          echo "Found ZIP: $ZIP_FILE"
-
-          rm -rf build_src
-          mkdir -p build_src
-          unzip -o "$ZIP_FILE" -d build_src
-
-          PROJECT_DIR="build_src/noir-player"
-          if [ ! -f "$PROJECT_DIR/package.json" ]; then
-            echo "ERROR: package.json not found in $PROJECT_DIR"
-            exit 1
-          fi
-
-          echo "Project dir: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
-
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
-
-          npm run build
-
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-
           cd android
-          chmod +x ./gradlew
-          ./gradlew assembleDebug
-
+          bash gradlew assembleDebug --stacktrace
     artifacts:
-      - build_src/noir-player/android/app/build/outputs/apk/debug/*.apk
-      - build_src/noir-player/android/app/build/outputs/apk/release/*.apk
-
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: main
-          include: true
+      - android/app/build/outputs/apk/debug/*.apk
