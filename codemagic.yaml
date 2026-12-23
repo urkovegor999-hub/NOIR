@@ -12,11 +12,9 @@ workflows:
           echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
       - name: Генерация Gradle Wrapper
         script: |
-          cd "$CM_BUILD_DIR/android"
-          if [ ! -f gradlew ]; then
-            flutter build apk --debug || true
-          fi
-          chmod +x gradlew
+          cd "$CM_BUILD_DIR"
+          flutter pub get
+          chmod +x "$CM_BUILD_DIR/android/gradlew"
       - name: Сборка APK
         script: |
           cd "$CM_BUILD_DIR/android"
